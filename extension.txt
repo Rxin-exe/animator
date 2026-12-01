@@ -1,0 +1,13 @@
+This extension adds closed, color-filled shapes and motion without changing
+Point, Line, or Path. New Shape variants let draw code paint rectangles and
+circles with a solid hue (FilledRect / FilledCircle) or a two-stop gradient
+(GradientRect / GradientCircle). A palette binds fill_hue for interactive
+recoloring. Paint-bucket / Auto / Eraser flood-fill pockets in line art. Rotate
+and Spin wrap any shape about a pivot. Wave ripples finished strokes; Ink adds
+sag, drip, and snap physics after a drawing completes. Named style packs
+(classic / neon / watercolor / blueprint) retheme canvas ink and backdrop only.
+Export records a WebM of the playthrough plus an effects tail. Replication
+challenges snapshot the current drawing as a hollow ghost, open a timed blank
+canvas (code hidden), and score ink overlap; ≥70% stops the clock and can set
+a per-drawing personal-best time. Existing Line drawings keep working for
+Gradescope.
