@@ -26,7 +26,7 @@ import shape.{type Path}
 
 /// Your app's public address, once you've deployed it in Problem 13, such as
 /// "https://your-username.github.io/animator/".
-pub const public_url = ""
+pub const public_url = "https://Rxin-exe.github.io/animator/"
 
 /// Set to True if you would like your app's URL included in the course gallery.
 pub const include_app_in_gallery = False
@@ -38,7 +38,8 @@ pub const video_url = ""
 pub const include_video_in_gallery = False
 
 /// Fallback / New-drawing starter that uses the fill-hue control.
-const filled_starter = "fn draw(shape_slider: Int) -> List(Path) {
+const filled_starter =
+  "fn draw(shape_slider: Int) -> List(Path) {
   [
     Path(
       FilledRect(Point(-180, -120), Point(180, 120), fill_hue),
@@ -57,7 +58,8 @@ const filled_starter = "fn draw(shape_slider: Int) -> List(Path) {
 "
 
 /// Empty canvas used while attempting a replication challenge.
-const challenge_blank = "fn draw(shape_slider: Int) -> List(Path) {
+const challenge_blank =
+  "fn draw(shape_slider: Int) -> List(Path) {
   []
 }
 "
@@ -321,12 +323,13 @@ pub fn update(model: Model, msg: Msg) -> #(Model, Effect(Msg)) {
     // Begin inline naming (browser prompt is blocked in many environments).
     NewDrawing ->
       case model.challenge_on {
-        True -> leave_then(model, fn(m) {
-          #(
-            Model(..m, naming_mode: "new", name_input: "", notice: None),
-            effect.none(),
-          )
-        })
+        True ->
+          leave_then(model, fn(m) {
+            #(
+              Model(..m, naming_mode: "new", name_input: "", notice: None),
+              effect.none(),
+            )
+          })
         False -> #(
           Model(..model, naming_mode: "new", name_input: "", notice: None),
           effect.none(),
@@ -340,12 +343,7 @@ pub fn update(model: Model, msg: Msg) -> #(Model, Effect(Msg)) {
           effect.none(),
         )
         cur -> #(
-          Model(
-            ..model,
-            naming_mode: "rename",
-            name_input: cur,
-            notice: None,
-          ),
+          Model(..model, naming_mode: "rename", name_input: cur, notice: None),
           effect.none(),
         )
       }
@@ -390,9 +388,7 @@ pub fn update(model: Model, msg: Msg) -> #(Model, Effect(Msg)) {
       let on = !model.paint_bucket
       let notice = case on {
         True ->
-          Some(
-            "Paint bucket on — pick a palette color, then click a pocket.",
-          )
+          Some("Paint bucket on — pick a palette color, then click a pocket.")
         False -> Some("Paint bucket off")
       }
       #(Model(..model, paint_bucket: on, eraser: False, notice:), effect.none())
@@ -464,8 +460,7 @@ pub fn update(model: Model, msg: Msg) -> #(Model, Effect(Msg)) {
     ToggleWave -> {
       let on = !model.wave
       let notice = case on {
-        True ->
-          Some("Wave on — lines ripple after the drawing finishes.")
+        True -> Some("Wave on — lines ripple after the drawing finishes.")
         False -> Some("Wave off")
       }
       #(
@@ -525,17 +520,27 @@ pub fn update(model: Model, msg: Msg) -> #(Model, Effect(Msg)) {
 fn start_challenge_run(model: Model) -> #(Model, Effect(Msg)) {
   case model.current {
     "" -> #(
-      Model(..model, notice: Some("Save/open a named drawing before replicating")),
+      Model(
+        ..model,
+        notice: Some("Save/open a named drawing before replicating"),
+      ),
       effect.none(),
     )
     target ->
       case run_source(model.shape_slider, model.fill_hue, model.source) {
         Error(msg) -> #(
-          Model(..model, error: Some(msg), notice: Some("Fix the drawing first")),
+          Model(
+            ..model,
+            error: Some(msg),
+            notice: Some("Fix the drawing first"),
+          ),
           effect.none(),
         )
         Ok([]) -> #(
-          Model(..model, notice: Some("Drawing is empty — nothing to replicate")),
+          Model(
+            ..model,
+            notice: Some("Drawing is empty — nothing to replicate"),
+          ),
           effect.none(),
         )
         Ok(paths) -> {
@@ -623,11 +628,7 @@ fn check_challenge_match(model: Model) -> #(Model, Effect(Msg)) {
             <> ")",
           )
         False ->
-          Some(
-            "Match "
-            <> format_pct(pct)
-            <> " — need 70%+ to stop the clock",
-          )
+          Some("Match " <> format_pct(pct) <> " — need 70%+ to stop the clock")
       }
       #(
         Model(
@@ -682,10 +683,7 @@ fn switch_drawing(model: Model, name: String) -> #(Model, Effect(Msg)) {
 fn commit_naming(model: Model) -> #(Model, Effect(Msg)) {
   let name = string.trim(model.name_input)
   case model.naming_mode, name {
-    _, "" -> #(
-      Model(..model, notice: Some("Type a name first")),
-      effect.none(),
-    )
+    _, "" -> #(Model(..model, notice: Some("Type a name first")), effect.none())
     "new", _ ->
       case data.has_name(model.drawings, name) {
         True -> #(
@@ -904,13 +902,11 @@ fn view_anim(model: Model) -> Element(Msg) {
     view_controls(model),
     // canvas.mjs looks up this id and draws into it. The .canvas class keeps
     // it a centred square so drawings aren't stretched.
-    html.canvas(
-      [
-        attr.id("animation-canvas"),
-        attr.class(canvas_class),
-        on_canvas_paint(),
-      ],
-    ),
+    html.canvas([
+      attr.id("animation-canvas"),
+      attr.class(canvas_class),
+      on_canvas_paint(),
+    ]),
     view_error(model.error),
   ])
 }
@@ -955,13 +951,10 @@ fn view_controls(model: Model) -> Element(Msg) {
     html.button(
       [
         attr.class("icon-btn controls-toggle"),
-        attr.attribute(
-          "title",
-          case model.controls_open {
-            True -> "Hide tools"
-            False -> "Show tools"
-          },
-        ),
+        attr.attribute("title", case model.controls_open {
+          True -> "Hide tools"
+          False -> "Show tools"
+        }),
         event.on_click(ToggleControls),
       ],
       [
@@ -1151,7 +1144,10 @@ fn view_challenge_controls(model: Model) -> Element(Msg) {
       html.button(
         [
           attr.class("icon-btn"),
-          attr.attribute("title", "Close the challenge canvas and restore the drawing"),
+          attr.attribute(
+            "title",
+            "Close the challenge canvas and restore the drawing",
+          ),
           attr.disabled(!model.challenge_on),
           event.on_click(LeaveChallenge),
         ],
@@ -1342,8 +1338,7 @@ fn speed_label(rate: Float) -> String {
 fn view_error(error: Option(String)) -> Element(Msg) {
   case error {
     None -> element.none()
-    Some(msg) ->
-      html.pre([attr.class("output output-error")], [html.text(msg)])
+    Some(msg) -> html.pre([attr.class("output output-error")], [html.text(msg)])
   }
 }
 
