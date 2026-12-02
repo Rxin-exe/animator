@@ -6,6 +6,7 @@ import drawing
 import editor
 import errors
 import evaluator.{VInt}
+import examples
 import gleam/dynamic/decode
 import gleam/float
 import gleam/int
@@ -122,6 +123,8 @@ pub type Model {
     challenge_elapsed_ms: Float,
     // Short status for library actions (saved / renamed / errors).
     notice: Option(String),
+    // Delete requires a second click while this is True.
+    delete_confirm: Bool,
   )
 }
 
@@ -130,6 +133,7 @@ pub type Msg {
   SelectDrawing(String)
   NewDrawing
   RenameDrawing
+  DeleteDrawing
   SetNameInput(String)
   CommitName
   CancelNaming
@@ -197,6 +201,7 @@ pub fn init(_flags: Nil) -> #(Model, Effect(Msg)) {
       challenge_last_pct: 0.0,
       challenge_elapsed_ms: 0.0,
       notice: None,
+      delete_confirm: False,
     ),
     // Mount the loaded drawing and evaluate it once.
     effect.batch([
@@ -320,7 +325,8 @@ pub fn update(model: Model, msg: Msg) -> #(Model, Effect(Msg)) {
     }
 
     // Select is navigation only — switch among existing drawings.
-    SelectDrawing(name) -> switch_drawing(model, name)
+    SelectDrawing(name) ->
+      switch_drawing(Model(..model, delete_confirm: False), name)
 
     // Begin inline naming (browser prompt is blocked in many environments).
     NewDrawing ->
@@ -328,12 +334,24 @@ pub fn update(model: Model, msg: Msg) -> #(Model, Effect(Msg)) {
         True ->
           leave_then(model, fn(m) {
             #(
-              Model(..m, naming_mode: "new", name_input: "", notice: None),
+              Model(
+                ..m,
+                naming_mode: "new",
+                name_input: "",
+                delete_confirm: False,
+                notice: None,
+              ),
               effect.none(),
             )
           })
         False -> #(
-          Model(..model, naming_mode: "new", name_input: "", notice: None),
+          Model(
+            ..model,
+            naming_mode: "new",
+            name_input: "",
+            delete_confirm: False,
+            notice: None,
+          ),
           effect.none(),
         )
       }
@@ -345,9 +363,21 @@ pub fn update(model: Model, msg: Msg) -> #(Model, Effect(Msg)) {
           effect.none(),
         )
         cur -> #(
-          Model(..model, naming_mode: "rename", name_input: cur, notice: None),
+          Model(
+            ..model,
+            naming_mode: "rename",
+            name_input: cur,
+            delete_confirm: False,
+            notice: None,
+          ),
           effect.none(),
         )
+      }
+
+    DeleteDrawing ->
+      case model.delete_confirm {
+        False -> #(Model(..model, delete_confirm: True), effect.none())
+        True -> delete_current_drawing(model)
       }
 
     SetNameInput(text) -> #(Model(..model, name_input: text), effect.none())
@@ -646,6 +676,80 @@ fn check_challenge_match(model: Model) -> #(Model, Effect(Msg)) {
   }
 }
 
+fn delete_current_drawing(model: Model) -> #(Model, Effect(Msg)) {
+  case model.challenge_on {
+    True -> leave_then(model, delete_current_drawing)
+    False ->
+      case model.current {
+        "" -> #(
+          Model(
+            ..model,
+            delete_confirm: False,
+            notice: Some("Open a saved drawing to delete it"),
+          ),
+          effect.none(),
+        )
+        name ->
+          case data.delete(model.drawings, name) {
+            Error(_) -> #(
+              Model(
+                ..model,
+                delete_confirm: False,
+                notice: Some("Couldn't delete that drawing"),
+              ),
+              effect.none(),
+            )
+            Ok([]) -> {
+              // Keep a usable library: fall back to the built-in examples.
+              let drawings = examples.all
+              let current = case drawings {
+                [#(n, _), ..] -> n
+                [] -> "drawing"
+              }
+              let source = case data.source_of(drawings, current) {
+                Ok(s) -> s
+                Error(_) -> blank_starter
+              }
+              persist(drawings, current)
+              #(
+                Model(
+                  ..model,
+                  drawings:,
+                  current:,
+                  source:,
+                  delete_confirm: False,
+                  notice: Some("Deleted “" <> name <> "”"),
+                ),
+                open_drawing(source),
+              )
+            }
+            Ok(drawings) -> {
+              let next = case drawings {
+                [#(n, _), ..] -> n
+                [] -> ""
+              }
+              let source = case data.source_of(drawings, next) {
+                Ok(s) -> s
+                Error(_) -> blank_starter
+              }
+              persist(drawings, next)
+              #(
+                Model(
+                  ..model,
+                  drawings:,
+                  current: next,
+                  source:,
+                  delete_confirm: False,
+                  notice: Some("Deleted “" <> name <> "”"),
+                ),
+                open_drawing(source),
+              )
+            }
+          }
+      }
+  }
+}
+
 fn switch_drawing(model: Model, name: String) -> #(Model, Effect(Msg)) {
   case model.challenge_on {
     True -> leave_then(model, fn(m) { switch_drawing(m, name) })
@@ -854,6 +958,29 @@ fn view_library_idle(model: Model) -> Element(Msg) {
         event.on_click(RenameDrawing),
       ],
       [html.text("Rename")],
+    ),
+    html.button(
+      [
+        attr.class(case model.delete_confirm {
+          True -> "icon-btn icon-btn-on"
+          False -> "icon-btn"
+        }),
+        attr.attribute(
+          "title",
+          case model.delete_confirm {
+            True -> "Click again to permanently delete"
+            False -> "Delete the current drawing"
+          },
+        ),
+        attr.disabled(model.challenge_on || model.current == ""),
+        event.on_click(DeleteDrawing),
+      ],
+      [
+        html.text(case model.delete_confirm {
+          True -> "Confirm"
+          False -> "Delete"
+        }),
+      ],
     ),
   ])
 }

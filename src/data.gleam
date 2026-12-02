@@ -94,6 +94,17 @@ pub fn has_name(drawings: List(#(String, String)), name: String) -> Bool {
   list.any(drawings, fn(d) { d.0 == name })
 }
 
+/// Remove the named drawing. Fails if it isn't in the library.
+pub fn delete(
+  drawings: List(#(String, String)),
+  name: String,
+) -> Result(List(#(String, String)), Nil) {
+  case has_name(drawings, name) {
+    False -> Error(Nil)
+    True -> Ok(list.filter(drawings, fn(d) { d.0 != name }))
+  }
+}
+
 /// Rename old_name to new_name in place. Fails if old is missing or new_name
 /// is already used by a different drawing.
 pub fn rename(
