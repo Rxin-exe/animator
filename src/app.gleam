@@ -57,12 +57,14 @@ const filled_starter =
 }
 "
 
-/// Empty canvas used while attempting a replication challenge.
-const challenge_blank =
+/// Empty canvas for New drawings and replication challenge attempts.
+const blank_starter =
   "fn draw(shape_slider: Int) -> List(Path) {
   []
 }
 "
+
+const challenge_blank = blank_starter
 
 // ── Model ──────────────────────────────────────────────────────────────────────
 
@@ -695,7 +697,7 @@ fn commit_naming(model: Model) -> #(Model, Effect(Msg)) {
             "" -> model.drawings
             cur -> data.upsert(model.drawings, cur, model.source)
           }
-          let drawings = data.upsert(drawings, name, filled_starter)
+          let drawings = data.upsert(drawings, name, blank_starter)
           persist(drawings, name)
           #(
             Model(
@@ -704,11 +706,11 @@ fn commit_naming(model: Model) -> #(Model, Effect(Msg)) {
               current: name,
               naming_mode: "",
               name_input: "",
-              source: filled_starter,
+              source: blank_starter,
               error: None,
               notice: Some("Created “" <> name <> "”"),
             ),
-            open_drawing(filled_starter),
+            open_drawing(blank_starter),
           )
         }
       }
